@@ -26,8 +26,8 @@ jobs:
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: exe
-          path: dist/main.exe
+          name: exe-${{ github.run_id }}
+          path: dist/*.exe
 
 
       - name: Upload Artifact
