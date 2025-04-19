@@ -1,6 +1,5 @@
 import tkinter as tk
 from tkinter import messagebox
-from tkinter import PhotoImage
 from tkinter import ttk
 import re
 
@@ -10,10 +9,9 @@ class GitHubToDiscordApp:
         self.root.title("GitHub → Discord Link")
         self.root.geometry("800x600")
 
-        self.bg_image = PhotoImage(file="verstappen-psychose.png")
-        self.canvas = tk.Canvas(root, width=800, height=600, highlightthickness=0)
+        self.canvas = tk.Canvas(root, highlightthickness=0)
         self.canvas.pack(fill="both", expand=True)
-        self.canvas.create_image(400, 300, image=self.bg_image)  # zentriert
+        self.canvas.bind("<Configure>", self.on_resize)
 
         style = ttk.Style()
         style.configure("Transparent.TButton",
@@ -25,19 +23,19 @@ class GitHubToDiscordApp:
         style.map("Transparent.TButton",
                   background=[("active", "#444")])
 
-        self.frame = tk.Frame(self.canvas)
-        self.frame.place(relx=0.5, rely=0.5, anchor='center')
+        self.frame = tk.Frame(self.canvas, highlightthickness=0, bd=0)
+        self.canvas.create_window((0, 0), window=self.frame, anchor='center', tags="frame")
 
         self.mode = tk.StringVar(value="single")
         self.link_list = []
 
-        tk.Label(self.frame, text="Modus:", fg="white", bg="#222").pack()
+        tk.Label(self.frame, text="Modus:", fg="black").pack()
         tk.Radiobutton(self.frame, text="Einzellink", variable=self.mode, value="single",
-                       command=self.update_mode, bg="#222", fg="white", selectcolor="#444").pack()
+                       command=self.update_mode, fg="black", selectcolor="#ccc").pack()
         tk.Radiobutton(self.frame, text="Liste", variable=self.mode, value="list",
-                       command=self.update_mode, bg="#222", fg="white", selectcolor="#444").pack()
+                       command=self.update_mode, fg="black", selectcolor="#ccc").pack()
 
-        tk.Label(self.frame, text="GitHub Issue-Link eingeben:", fg="white", bg="#222").pack(pady=(10, 0))
+        tk.Label(self.frame, text="GitHub Issue-Link eingeben:", fg="black").pack(pady=(10, 0))
         self.entry = tk.Entry(self.frame, width=60)
         self.entry.pack(pady=5)
 
@@ -52,7 +50,27 @@ class GitHubToDiscordApp:
         self.output_entry = tk.Entry(self.frame, textvariable=self.output_var, width=80, state="readonly")
         self.output_entry.pack(pady=10)
 
-   
+    def on_resize(self, event):
+        self.canvas.delete("gradient")
+        self.draw_gradient(self.canvas, "#8e44ad", "#3498db", event.width, event.height)
+        self.canvas.coords("frame", event.width // 2, event.height // 2)
+
+    def draw_gradient(self, canvas, color1, color2, width, height):
+        steps = 100
+        r1, g1, b1 = self.root.winfo_rgb(color1)
+        r2, g2, b2 = self.root.winfo_rgb(color2)
+        r_ratio = (r2 - r1) / steps
+        g_ratio = (g2 - g1) / steps
+        b_ratio = (b2 - b1) / steps
+
+        for i in range(steps):
+            nr = int(r1 + (r_ratio * i)) >> 8
+            ng = int(g1 + (g_ratio * i)) >> 8
+            nb = int(b1 + (b_ratio * i)) >> 8
+            color = f"#{nr:02x}{ng:02x}{nb:02x}"
+            y1 = int(i * height / steps)
+            y2 = int((i + 1) * height / steps)
+            canvas.create_rectangle(0, y1, width, y2, outline="", fill=color, tags="gradient")
 
     def update_mode(self):
         self.link_list.clear()
